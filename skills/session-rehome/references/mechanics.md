@@ -12,7 +12,7 @@ updated together with the code** (see SKILL.md "Maintaining this skill").
 | C1 | Records live at `<profile>/claude-code-sessions/<acct>/<org>/local_<id>.json`, and Desktop decides where a session shows by that folder alone: it never compares a record's content with the signed-in account (Desktop 5 records can still hold the old account's email and server ids: §5) | everything | `ls` a profile; read §5a | partly (unknown entries) |
 | C2 | Desktop lists only `<signed-in acct>/<its org>` | `move` target | sign in, open the Code tab, look for `Loaded N persisted sessions from …` | yes (log line present) |
 | C3 | Log line `[LocalSessionManager] Initialization succeeded — accountId=…, orgId=…` | target org | `grep "Initialization succeeded" logs/main.log` | indirectly |
-| C4 | Log line `Loaded N persisted sessions from <path>`; Desktop 5 appends ` (K archived deferred, J of them unopened; hint H)` and logs the deferred ones apart: `Loaded K deferred archived sessions from <path> (<trigger>, <ms> ms)` (§2) | target org, `verify` | `grep "persisted sessions" logs/main.log` | yes |
+| C4 | Log line `Loaded N persisted sessions from <path>`; Desktop may append ` (P read ahead)` (19.9903.1) and/or ` (K archived deferred, J of them unopened; hint H)` (5.x), and logs the deferred ones apart: `Loaded K deferred archived sessions from <path> (<trigger>, <ms> ms)` (§2) | target org, `verify` | `grep "persisted sessions" logs/main.log` | yes |
 | C5 | Transitional pair at sign-in (old account + new org, then new + new, within seconds) | org filter | sign out and in, read the log | no: selftest "switching BACK" |
 | C6 | Login events: `Login-state transition (loggedOut: X → Y, …)` (newer builds) or `claude.ai account active and logged in` / `[account] User is logged out` (all builds; the only ones on 1.9255.2); also `User logged out during IPC wait` (4.x), renamed `… during account ID wait` in 5.x. The NEWEST one decides | signed-in verdict | sign out and in, read the log | no: selftest "older Desktop builds", "Desktop 5" |
 | C7 | The claude.ai `sessionKey*` cookie in `Cookies` / `Network/Cookies` marks a live login | verdict, expiry | `sqlite3` on a copy: name and expiry columns only | no |
@@ -99,8 +99,17 @@ Loaded N persisted sessions from <path> (K archived deferred, J of them unopened
 Loaded K deferred archived sessions from <path> (after_active, <ms> ms)
 ```
 
-The tool reads `<path>` without the suffix, and `verify` adds K to N. Before 0.11.2 the suffix was read as part of
-the path: `verify` then found no line for the folder, and the org could not be taken from that line. Records created afterwards don't count, and Desktop
+Desktop 19 [C: 19.9903.1, `index.chunk-CtxUGDCH.js` @3076900] adds a second optional suffix, ` (P read ahead)`
+(prefetched sessions), *before* the archived-deferred one:
+
+```
+Loaded N persisted sessions from <path> (P read ahead) (K archived deferred, J of them unopened; hint …)
+```
+
+The tool reads `<path>` without either suffix, and `verify` adds K to N. Before 0.11.2 the archived suffix was read
+as part of the path, and before 0.11.3 the read-ahead suffix was: `verify` then found no line for the folder, and
+the org could not be taken from that line (on a shared macOS log, where the init line cannot be attributed, that is
+the only source). Records created afterwards don't count, and Desktop
 rewrites records while it runs, so modification times prove nothing. First measurement: 5 of 5 profiles matched
 exactly after their moves.
 
@@ -255,6 +264,47 @@ are in the script, and the self-test moves a record holding all 138.
   admin setting, and it refuses the current profile folder [C: `index.chunk-C3kp6vup.js` @61553,
   `index.chunk-DsTgL63G.js` @23201]. When it does run, it copies sessions with new ids, so it never collides with a
   record this tool moved.
+
+### 5b. Desktop 19 (19.9903.1, Linux, first seen 2026-12-21)
+
+Claude Desktop's version jumped from 5.x to 19.x. Its record serializer [C: `index.chunk-DoPsNvEQ.js` @194935, the
+object literal returning `{recordKind:"ccd",…}`, plus the new-record constructor at @229966] writes 297 record keys,
+**88 of them new** to the tool — every move hit DRIFT and needed `--accept-drift` until 0.11.3. Each was classified
+from Desktop's own code, then the account-, host- and low-confidence ones were re-derived by a second reader; the
+full table with the reason per field is `references/desktop19-fields.md`. Summary:
+- **`recordKind`**: the new record-type discriminator, always `"ccd"` for a Code session record [C: classifier
+  `index.chunk-CtxUGDCH.js` @1020092 — a record with `recordKind` present must have it equal `"ccd"` or Desktop
+  refuses to load it as a Code record; Cowork records carry `processName`, exported Chat/Cowork `sourceSessionDir`].
+  Kept verbatim on every move; a move never writes a non-`"ccd"` value.
+- **Account-bound, dropped (13):** the signed-in person key of the creator (`madeByPerson`); server-side Remote
+  Control reconnect / park / pin ids (`remoteControlAwaitsSignIn` — literally `{at, accountId}` —
+  `remoteControlCopyKeptToPark`, `pinCopyId`); connector/served-call bookkeeping keyed by the old account
+  (`connectorKeyHolders`, `servedLocalCalls`); the managed/gateway sign-in route (`answeredOffAppSignIn`,
+  `answeredThroughLauncher`, `saidFirstParty`); and the new members of the quit/auto-resume group that §5a already
+  drops as one (`interruptedAgentsOnly`, `interruptedAtPermissionsCard`, `interruptedInMadeFolder`, `turnOpenAt`).
+- **Transient, dropped (2):** `connectorsLeftOut`, `lostWorkUntold` — two UI notices Desktop recomputes at the next
+  launch.
+- **Host-bound (23; kept by same-host moves, dropped by `adopt --cwd`):** local and SSH-remote worktrees and branches
+  (`enteredWorktree`, `enteredWorktreeOnHost`, `worktreeSubfolder`, `lastWorktreeBranch`, `writtenRepositoriesOnHost`,
+  `remoteWorktreeRemovalOwedAt`, …), the worktree draft-"Keep" state (`glacier`, `glacierChoices`, `glacierMember`),
+  scratch and launch folders and cwd history (`scratchLeft`, `scratchNotesLeft`, `startAddedFolders`,
+  `startListedFolders`, `linkedLaunchFolder`, `cwdMoves`, `devIntentsByFolder`), `cloudMoveLeftFiles`,
+  `cuGrantsLastActiveAt`, `cronConfirmedAt`, and the gateway-routed build environment (`viaGateway`).
+- **Session state, kept (50):** turn/answer bookkeeping, Code-Mode and other mode flags, title/archive timestamps,
+  lineage pointers, tool-use ledgers, cron bookkeeping, capability flags and privacy content-markers. Two the review
+  changed: `pinCopyId` to account-bound (a server-side Remote Control copy id, not a local copy), and
+  `scheduledTaskDeleted` kept as state (dropping it while `scheduledTaskId` is kept would make Desktop treat the old
+  account's deleted routine as live under the new one).
+- **Ownership unchanged:** no record field is compared with the signed-in account at load or list — the folder alone
+  still decides [C: `index.chunk-CtxUGDCH.js` @3068900+]. The Code store is still flat
+  (`claude-code-sessions/<acct>/<org>/local_*.json`); no new per-account entry for a Code move. The init,
+  login-state and `config.json lastKnownAccountUuid` contracts are unchanged.
+- **The one log change:** the `Loaded N persisted sessions from <path>` line gained an optional ` (P read ahead)`
+  suffix (prefetched sessions), before the §2 archived-deferred suffix [C: `index.chunk-CtxUGDCH.js` @3076900]. The
+  tool's `loaded_lines()` now tolerates it; before 0.11.3 the path group swallowed it, so `real_inits()` dropped
+  that path-bearing line and mis-detected the org on a shared macOS log, and `verify` could misread the count.
+- **Cowork-only, noted not handled:** Desktop 19 adds a `session-load-order.idx` file and an `agent/` subfolder in the
+  **Cowork** store only; a Cowork move already refuses (`agent` is user data), and a Code move never touches them.
 
 ## 4a. CLI vs Desktop conversations
 

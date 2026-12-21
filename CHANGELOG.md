@@ -4,6 +4,49 @@ One version for the whole project: both tools (`ccd-rehome`, `st-bundle`) and th
 says what changed, what was tested, and what was not. Dates are when the change was made; Desktop and CLI
 versions are the ones it was measured against.
 
+## 0.11.3 — 2026-12-21
+
+**Claude Desktop 19.** Desktop's version jumped from 5.x to 19.9903.1, and its record serializer grew: it now writes
+88 record fields the tool had never classified. Any move hit DRIFT and refused without `--accept-drift` (the daily
+`rehome` of a window cycled across accounts is otherwise normal). Each field was classified from Desktop 19's own
+code, then the account-, host- and low-confidence ones re-derived by a second reader (2 changed). Full table with the
+reason per field: `references/desktop19-fields.md`; summary in `references/mechanics.md` §5b.
+- **`recordKind`** is Desktop 19's new record-type discriminator, always `"ccd"` for a Code session record; a move
+  keeps it verbatim (a record whose `recordKind` is absent or not `"ccd"` is not loaded as a Code session).
+- **Dropped on a move to another account (13 + 2):** the creator's person key (`madeByPerson`); server-side Remote
+  Control reconnect/park/pin ids (`remoteControlAwaitsSignIn`, `remoteControlCopyKeptToPark`, `pinCopyId`); connector
+  and served-call bookkeeping keyed by the old account (`connectorKeyHolders`, `servedLocalCalls`); the managed /
+  gateway sign-in route (`answeredOffAppSignIn`, `answeredThroughLauncher`, `saidFirstParty`); the new members of the
+  quit/auto-resume group (`interruptedAgentsOnly`, `interruptedAtPermissionsCard`, `interruptedInMadeFolder`,
+  `turnOpenAt`); and two recomputed UI notices (`connectorsLeftOut`, `lostWorkUntold`).
+- **Machine-bound (23; kept on this host, dropped by `adopt --cwd`):** local and SSH-remote worktrees/branches, the
+  worktree draft-"Keep" state (`glacier*`), scratch and launch folders, cwd history, per-folder dev-intent memory,
+  computer-use grant age, `cloudMoveLeftFiles`, and the gateway-routed build environment (`viaGateway`).
+- **Kept as session state (50):** turn/answer bookkeeping, Code-Mode and other mode flags, title/archive timestamps,
+  lineage pointers, tool-use ledgers, cron bookkeeping, capability flags, privacy content-markers. Two the review
+  changed: `pinCopyId` to account-bound (it is a server-side Remote Control copy id, not a local copy), and
+  `scheduledTaskDeleted` kept (dropping it while `scheduledTaskId` is kept would make Desktop treat the old account's
+  deleted routine as live under the new one).
+
+**A second fix — the "read ahead" log suffix.** Desktop 19's `Loaded N persisted sessions from <path>` line gained an
+optional ` (P read ahead)` suffix before the Desktop 5 archived-deferred suffix. The tool's `loaded_lines()` only
+tolerated the archived one, so the path group swallowed ` (P read ahead)`: `real_inits()` then dropped that
+path-bearing line and mis-detected the target org on a shared macOS log, and `verify` could misread the count. The
+regex now tolerates both suffixes.
+
+**Ownership unchanged:** no record field is compared with the signed-in account at load or list (the folder alone
+still decides); the Code store is still flat; the init, login-state and `config.json` contracts are unchanged. A
+Cowork-only `session-load-order.idx` file and `agent/` subfolder are noted but out of scope (a Cowork move already
+refuses; a Code move never touches them).
+
+**Reviewed** before release: a classify→verify workflow over Desktop 19's code (8 field groups + an ownership /
+`recordKind` check, then adversarial verification by risk class); I re-extracted the serializer exhaustively to
+confirm no account/org-uuid field was hiding (none is: `scheduledTaskAccountUuid`/`OrgUuid` are not serialized).
+
+**Tested:** `tests/run_all.py`: session-rehome 601 checks (8 new in "Desktop 19 (19.9903.1, Linux): the 88 new record
+fields and the 'read ahead' log suffix"; the 7 non-fixture checks each failed on 0.11.2 first), session-transporter
+40 checks, repository tests.
+
 ## 0.11.2 — 2026-11-12
 
 **Claude Desktop 5.** On a real Mac, Desktop 4.23118.1 wrote a record field the tool did not know

@@ -89,7 +89,7 @@ Project, docs and issues: https://github.com/kulogix/session-rehome
 import argparse, datetime, errno, glob, hashlib, json, os, platform, re, shutil, signal, sqlite3, stat, subprocess, \
     sys, tempfile, time
 
-VERSION = "0.11.2"
+VERSION = "0.11.3"
 PROJECT_URL = "https://github.com/kulogix/session-rehome"
 TESTED_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tested.json")
 
@@ -237,7 +237,15 @@ ACCOUNT_BOUND = ("remoteMcpServersConfig", "withheldConnectorHosts", "remoteCont
                  "interruptedByQuitAt", "interruptedByQuitFor", "interruptedUnseenResume", "movedToCloud",
                  "remoteControlFollowsStarter", "remoteControlKeptServerCopyId", "remoteControlLiveAtUpdateQuit",
                  "remoteControlSpawn", "remoteControlUserEnabled", "servedConnectorCalls", "spaceId", "sshReattach",
-                 "cutTurn")          # an SSH turn cut short and owed a continuation: Desktop would continue it on its own
+                 "cutTurn",          # an SSH turn cut short and owed a continuation: Desktop would continue it on its own
+                 # Desktop 19.9903.1 (classified from its code, mechanics.md §5b): the account's person key, a server-side
+                 # Remote Control reconnect/park/pin id, connector/served-call bookkeeping keyed by the old account, the
+                 # managed/gateway sign-in route, and the new members of the quit/auto-resume group (dropped as one so
+                 # Desktop does not auto-continue an interrupted turn under the new account).
+                 "answeredOffAppSignIn", "answeredThroughLauncher", "connectorKeyHolders", "interruptedAgentsOnly",
+                 "interruptedAtPermissionsCard", "interruptedInMadeFolder", "madeByPerson", "pinCopyId",
+                 "remoteControlAwaitsSignIn", "remoteControlCopyKeptToPark", "saidFirstParty", "servedLocalCalls",
+                 "turnOpenAt")
 # Fields that point at the ORIGIN MACHINE (its filesystem, displays, apps, browser tabs). Kept on a same-host move;
 # dropped when a record is adopted on another host / under another cwd (`adopt --cwd`), where they would name
 # things that do not exist. cwd/originCwd are rewritten instead.
@@ -254,11 +262,21 @@ HOST_BOUND = ("gitAnchors", "gitAnchorsFolderRealpath", "gitAnchorsLookupOnly", 
               "sshHostChangedAt", "sshKillRecoveryGrantedAt", "sshProcessLossStoodDownAt", "sshRemoteProcessId",
               "sshRemoteTranscriptPath", "stagedTranscriptPath", "tasksStoppedAt", "tasksStoppedEnded", "worktreeLazy",
               "worktreeName", "worktreePath", "writtenRepositories", "wslConfig",
-              "cuGrantFlags")      # cleared by Desktop together with cuAllowedApps and cuFlagsGrantedAt
+              "cuGrantFlags",      # cleared by Desktop together with cuAllowedApps and cuFlagsGrantedAt
+              # Desktop 19.9903.1: local and SSH-remote worktrees and branches, scratch/launch folders, cwd history,
+              # per-folder dev-intent memory, the worktree draft-"Keep" ("glacier") state, computer-use grant age, a
+              # local-files-left-behind-on-this-host marker, and the gateway-routed build environment.
+              "clearHistory", "cloudMoveLeftFiles", "cronConfirmedAt", "cuGrantsLastActiveAt", "cwdMoves",
+              "devIntentsByFolder", "enteredWorktree", "enteredWorktreeOnHost", "glacier", "glacierChoices",
+              "glacierMember", "inheritedPick", "lastWorktreeBranch", "leftWorktreeSubfolder", "linkedLaunchFolder",
+              "remoteWorktreeRemovalOwedAt", "scratchLeft", "scratchNotesLeft", "startAddedFolders",
+              "startListedFolders", "viaGateway", "worktreeSubfolder", "writtenRepositoriesOnHost")
 # Transient state Desktop recreates if still true.
 TRANSIENT = ("cliBinaryPin", "error", "errorAt", "errorRows", "priorErrorMark",
              # Desktop 5.11492.0: error-card detail and in-flight peer messages between sessions of the old folder
-             "coveredError", "errorCategory", "errorCode", "peerInbound", "restartErrorMark", "tccFolderKind")
+             "coveredError", "errorCategory", "errorCode", "peerInbound", "restartErrorMark", "tccFolderKind",
+             # Desktop 19.9903.1: two derived UI notices Desktop recomputes at the next launch
+             "connectorsLeftOut", "lostWorkUntold")
 # Models that only exist on a local/3p gateway; an Anthropic account cannot start them.
 LOCAL_MODEL_RE = re.compile(os.environ.get("CCD_REHOME_LOCAL_MODEL_RE", r"^claude-local-.*$"))
 FALLBACK_MODEL = os.environ.get("CCD_REHOME_FALLBACK_MODEL", "claude-opus-5-5")
@@ -303,7 +321,22 @@ KNOWN_KEYS = set(ACCOUNT_BOUND) | set(TRANSIENT) | set(HOST_BOUND) | {
     "sideSessionWakesSinceUserMessage", "simulatorToolsUsed", "sourceBranch", "spawnedFromEndNotified",
     "startChain", "stoppedUntilPersonSends", "subagentsTruncatedFor", "surfaceNoticeUuid", "titleCheck",
     "titleFromPr", "titleOffers", "titleSuggestionsOff", "transcriptCuts", "violinBow", "violinBowHomeSettings",
-    "violinBowPromptKinds", "violinBowPrompts"}
+    "violinBowPromptKinds", "violinBowPrompts",
+    # Desktop 19.9903.1 (first seen on Linux, 2026-12-21): plain session state, kept. recordKind is the record-type
+    # discriminator ("ccd"); the rest are turn/answer bookkeeping, Code-Mode and other mode flags, title/archive
+    # timestamps, lineage pointers, tool-use ledgers, cron bookkeeping, capability flags and privacy content-markers.
+    # None carries account identity or a host path (mechanics.md §5b, references/desktop19-fields.md).
+    "acornLineCard", "answerBox", "appSpokeLast", "archiveSetAtMs", "archivedInTerminalAtMs", "briefs",
+    "checkedToolCalls", "cliMarkClearedAtMs", "cliSessionIdsLeftSinceAnswer", "codeMode", "codeModeAuto",
+    "codeModeHasBeenAuto", "cronJobsMade", "cronMade", "displayParentSessionId", "earlierToolsMarkRequired",
+    "earlierToolsNamed", "earlierToolsUnknown", "firstMessageFromElsewhere", "forkOfOneClaudeBrought",
+    "forkedFromPicked", "forkedWithBoxAfterAnswer", "gmailDownloadCalled", "keepsShortSessionText",
+    "keptContextRows", "limitContinuesSincePerson", "madeFromLauncherSession", "memoryOff", "modeBeforePlan",
+    "outsideTextSinceAnswer", "personWroteAfterStart", "planRuleSent", "pluginDrewAt", "quoteMayBeUnreported",
+    "ranBehindRestrictedProgram", "recordKind", "relayedLast", "rosyPuzzleId", "scheduledTaskDeleted",
+    "sendToProjectRemoteControlOffer", "sourceRepo", "standingAsk", "starryFog", "titleSetAtMs",
+    "toolsHeldFor", "toolsHeldUntilAnswer", "unansweredAsk", "usedBeforeMcpScan", "workedBranches",
+    "workedElsewhereAt"}
 
 
 def portable(rec):
@@ -910,9 +943,12 @@ class Profile:
         return out
 
     def loaded_lines(self):
-        """`Loaded N persisted sessions from <dir>`; Desktop 5 appends ` (K archived deferred, J of them unopened;
-        hint H)` when it defers archived sessions, and logs those apart (deferred_lines)."""
+        """`Loaded N persisted sessions from <dir>`; Desktop may append suffixes after the path: Desktop 19.9903.1
+        ` (P read ahead)` (prefetched sessions), and Desktop 5 ` (K archived deferred, J of them unopened; hint H)`
+        (archived sessions it loads in a second pass, logged apart in deferred_lines). Both suffixes are tolerated and
+        the path group stops before them, so <dir> is captured cleanly whichever are present."""
         return self.log_lines(r".*Loaded (\d+) persisted sessions from (.+?)"
+                              r"(?: \(\d+ read ahead\))?"
                               r"(?: \((\d+) archived deferred, \d+ of them unopened; hint \w+\))?\s*$")
 
     def deferred_lines(self):

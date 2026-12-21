@@ -153,8 +153,8 @@ R quit P | launch P | verify P | doctor | report [CHECK ...] | --version
 | Record `local_<id>.json` | moved. If the target already has that id, the newer `lastActivityAt` wins and both copies are kept |
 | Queued background work `armedWorkAtQuit` | kept in the record (it resumes at next launch) and reported |
 | Effort, UltraCode, permissions, title, cwd, prompt suggestion, artifacts | kept |
-| `remoteMcpServersConfig`, `withheldConnectorHosts`, `remoteControlAutoEligible`, `steeredByRemoteClient`, `bridgeSessionIds`; Desktop 5: the old account's `emailAddress`, cloud, Remote Control, connector, artifact and Space ids, `sshReattach`, the quit-resume marks | dropped (state of the old account: `references/desktop5-fields.md`). A session started from Remote Control keeps its "never bypass permissions" clamp and its Remote Control restrictions (`remoteClientLimits`, `remoteControlDescendant`) |
-| `error*`, `cliBinaryPin`; Desktop 5: error-card detail, `peerInbound` | dropped (Desktop recreates them) |
+| `remoteMcpServersConfig`, `withheldConnectorHosts`, `remoteControlAutoEligible`, `steeredByRemoteClient`, `bridgeSessionIds`; Desktop 5: the old account's `emailAddress`, cloud, Remote Control, connector, artifact and Space ids, `sshReattach`, the quit-resume marks; Desktop 19: the creator's person key, more server-side Remote Control ids (`remoteControlAwaitsSignIn`, `remoteControlCopyKeptToPark`, `pinCopyId`), connector bookkeeping, the managed sign-in route | dropped (state of the old account: `references/desktop5-fields.md`, `references/desktop19-fields.md`). A session started from Remote Control keeps its "never bypass permissions" clamp and its Remote Control restrictions (`remoteClientLimits`, `remoteControlDescendant`) |
+| `error*`, `cliBinaryPin`; Desktop 5: error-card detail, `peerInbound`; Desktop 19: `connectorsLeftOut`, `lostWorkUntold` | dropped (Desktop recreates them) |
 | Local-gateway-only model | replaced with `$CCD_REHOME_FALLBACK_MODEL` |
 | `backlog/tasks.json` task suggestions | merged by id. With `--only`, just those whose `originSessionId` moved |
 | `scheduled-tasks.json` | merged by id (full moves) |
@@ -411,6 +411,7 @@ A fork fixes one machine once and leaves every other copy broken. A workaround h
 - `references/cli-homes.md`: CLI homes in full: every rule, refusal, warning and message of a CLI move.
 - `references/cli-homes-review-log.md`: how 0.11.0's CLI homes were reviewed, round by round (historical).
 - `references/desktop5-fields.md`: the 138 record fields Desktop 5 added, each with its class and the reason.
+- `references/desktop19-fields.md`: the 88 record fields Desktop 19 added, each with its class and the reason.
 - Human guides (install, several windows, switching accounts, troubleshooting): the project's `docs/` folder,
   https://github.com/kulogix/session-rehome/tree/main/docs.
 - **Environment:**

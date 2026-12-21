@@ -4635,6 +4635,93 @@ try:
     os.remove(tset)
     shutil.rmtree(th)
 
+    print("Desktop 19 (19.9903.1, Linux): the 88 new record fields and the 'read ahead' log suffix")
+    # Classified from Desktop 19's own code (references/desktop19-fields.md); the self-test moves a record holding all 88.
+    AB19 = ["answeredOffAppSignIn", "answeredThroughLauncher", "connectorKeyHolders", "interruptedAgentsOnly",
+            "interruptedAtPermissionsCard", "interruptedInMadeFolder", "madeByPerson", "pinCopyId",
+            "remoteControlAwaitsSignIn", "remoteControlCopyKeptToPark", "saidFirstParty", "servedLocalCalls",
+            "turnOpenAt"]
+    TR19 = ["connectorsLeftOut", "lostWorkUntold"]
+    HB19 = ["clearHistory", "cloudMoveLeftFiles", "cronConfirmedAt", "cuGrantsLastActiveAt", "cwdMoves",
+            "devIntentsByFolder", "enteredWorktree", "enteredWorktreeOnHost", "glacier", "glacierChoices",
+            "glacierMember", "inheritedPick", "lastWorktreeBranch", "leftWorktreeSubfolder", "linkedLaunchFolder",
+            "remoteWorktreeRemovalOwedAt", "scratchLeft", "scratchNotesLeft", "startAddedFolders",
+            "startListedFolders", "viaGateway", "worktreeSubfolder", "writtenRepositoriesOnHost"]
+    KP19 = ["acornLineCard", "answerBox", "appSpokeLast", "archiveSetAtMs", "archivedInTerminalAtMs", "briefs",
+            "checkedToolCalls", "cliMarkClearedAtMs", "cliSessionIdsLeftSinceAnswer", "codeMode", "codeModeAuto",
+            "codeModeHasBeenAuto", "cronJobsMade", "cronMade", "displayParentSessionId", "earlierToolsMarkRequired",
+            "earlierToolsNamed", "earlierToolsUnknown", "firstMessageFromElsewhere", "forkOfOneClaudeBrought",
+            "forkedFromPicked", "forkedWithBoxAfterAnswer", "gmailDownloadCalled", "keepsShortSessionText",
+            "keptContextRows", "limitContinuesSincePerson", "madeFromLauncherSession", "memoryOff", "modeBeforePlan",
+            "outsideTextSinceAnswer", "personWroteAfterStart", "planRuleSent", "pluginDrewAt", "quoteMayBeUnreported",
+            "ranBehindRestrictedProgram", "recordKind", "relayedLast", "rosyPuzzleId", "scheduledTaskDeleted",
+            "sendToProjectRemoteControlOffer", "sourceRepo", "standingAsk", "starryFog", "titleSetAtMs",
+            "toolsHeldFor", "toolsHeldUntilAnswer", "unansweredAsk", "usedBeforeMcpScan", "workedBranches",
+            "workedElsewhereAt"]
+    check(len(set(AB19 + TR19 + HB19 + KP19)) == 88, "(fixture) 88 distinct new Desktop 19 fields")
+    d9h = os.path.join(home, "desktop19-home"); os.makedirs(d9h)
+    p9 = profile(d9h, "acct-d9", signed_in=B, logs=[init("09:00:00", B, OB)])
+    s9 = os.path.join(p9, "claude-code-sessions")
+    vals = {k: True for k in AB19 + TR19 + HB19 + KP19}
+    vals.update(recordKind="ccd", madeByPerson="u-" + "a" * 16,
+                remoteControlAwaitsSignIn={"at": 1, "accountId": A}, remoteControlCopyKeptToPark="bridge_x",
+                connectorKeyHolders={"app__srv": ["cli-x"]}, pinCopyId="cse_pin", turnOpenAt=1797861274799)
+    rec(os.path.join(s9, A, OA), "d9d9d9d9-0000-4000-8000-000000000001", "every Desktop 19 field", **vals)
+    rc, out = run(d9h, "doctor")
+    check("0 unknown field(s)" in out, "doctor: none of the 88 Desktop 19 fields is unknown")
+    rc, out = run(d9h, "rehome", "acct-d9")
+    mf = os.path.join(s9, B, OB, "local_d9d9d9d9-0000-4000-8000-000000000001.json")
+    mr = json.load(open(mf, encoding="utf-8")) if os.path.exists(mf) else {}
+    check(rc == 0 and mr and not set(AB19 + TR19) & set(mr),
+          "an account move drops the 13 account-bound fields (person key, server-side Remote Control ids, connector "
+          "bookkeeping, managed sign-in route, the new interrupt/turn-open marks) and the 2 transient ones")
+    check(set(HB19 + KP19) <= set(mr) and mr.get("recordKind") == "ccd",
+          "it keeps the 23 machine-bound and the 50 session-state fields, recordKind=='ccd' among them")
+    out_f9 = os.path.join(d9h, "exported9.json")
+    rc, out = run(d9h, "export-record", "acct-d9", "--only", "d9d9d9d9", "--out", out_f9)
+    profile(d9h, "acct-d9b", signed_in=C, logs=[init("09:00:00", C, OC)])
+    rc, out = run(d9h, "adopt", "acct-d9b", "--record", out_f9, "--cwd", "/new/host/proj")
+    ad = glob.glob(os.path.join(d9h, ".claude-instances", "acct-d9b", "claude-code-sessions", C, OC, "local_*.json"))
+    ar = json.load(open(ad[0], encoding="utf-8")) if ad else {}
+    check(rc == 0 and ar and not set(AB19 + TR19 + HB19) & set(ar) and set(KP19) <= set(ar)
+          and ar.get("recordKind") == "ccd",
+          "export-record + adopt --cwd (another machine) also drop the 23 machine-bound fields, keep the 50 state ones")
+    # Desktop 19's 'Loaded N persisted sessions from <path>' gained a ' (P read ahead)' suffix before any archived one.
+    pv = profile(d9h, "acct-rv", signed_in=B, logs=[])
+    dv = os.path.join(pv, "claude-code-sessions", B, OB)
+    for n in (1, 2):
+        rec(dv, "c9c9c9c9-0000-4000-8000-00000000000%d" % n, "rv%d" % n)
+    open(os.path.join(pv, "logs", "main.log"), "w", encoding="utf-8").write(
+        "2026-12-21 09:00:00 [info] Starting app {\n"
+        f"2026-12-21 09:00:01 [info] Loaded 2 persisted sessions from {dv} (4 read ahead)\n")
+    rc, out = run(d9h, "verify", "acct-rv")
+    check(rc == 0 and "OK" in out and "loaded 2 session(s)" in out,
+          "verify reads the path despite a '(4 read ahead)' suffix on the Loaded line")
+    for n in (3,):
+        rec(dv, "c9c9c9c9-0000-4000-8000-00000000000%d" % n, "rv3", isArchived=True)
+    open(os.path.join(pv, "logs", "main.log"), "w", encoding="utf-8").write(
+        "2026-12-21 10:00:00 [info] Starting app {\n"
+        f"2026-12-21 10:00:01 [info] Loaded 2 persisted sessions from {dv} (4 read ahead) (1 archived deferred, "
+        f"1 of them unopened; hint used)\n"
+        f"2026-12-21 10:00:02 [info] Loaded 1 deferred archived sessions from {dv} (after_active, 3 ms)\n")
+    rc, out = run(d9h, "verify", "acct-rv")
+    check(rc == 0 and "OK" in out and "loaded 3 session(s)" in out,
+          "with both suffixes ('(4 read ahead) (1 archived deferred …)') verify still adds the deferred count")
+    pt = profile(d9h, "acct-tv", signed_in=A, logs=[])
+    st = os.path.join(pt, "claude-code-sessions")
+    os.makedirs(os.path.join(st, A, OA)); os.makedirs(os.path.join(st, A, OB))
+    rec(os.path.join(st, A, OA), "c9c9c9c9-0000-4000-8000-00000000000a", "to move")
+    open(os.path.join(pt, "logs", "main.log"), "w", encoding="utf-8").write(
+        f"2026-12-21 09:00:01 [info] Loaded 0 persisted sessions from {os.path.join(st, A, OB)} (2 read ahead)\n")
+    rc, out = run(d9h, "status", "acct-tv", "--json")
+    try:
+        ad_ = json.loads(out)[0]["active_dir"]
+    except (ValueError, LookupError, TypeError):
+        ad_ = None
+    check(ad_ == os.path.join(st, A, OB),
+          "the target org is read from a '(read ahead)'-suffixed Loaded line (real_inits no longer swallows the suffix)")
+    shutil.rmtree(d9h)
+
 finally:
     shutil.rmtree(home)
 print(f"\n{'ALL PASS' if not fails else str(len(fails)) + ' FAILED'}")
