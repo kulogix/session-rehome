@@ -1,7 +1,8 @@
-# Desktop 19 record fields (19.9903.1)
+# Desktop 19 record fields (19.9903.1 and 19.39161.4)
 
-The 88 session-record fields Claude Desktop 19.9903.1 added that ccd-rehome 0.11.2 did not know, and how 0.11.3
-handles each. Claude Desktop's version numbering jumped from 5.x to 19.x; its record serializer
+The session-record fields Claude Desktop 19.x added that earlier ccd-rehome did not know, and how each is
+handled. The first set (88) is from build 19.9903.1 (handled in 0.11.3); a later section covers 70 more from the
+newer build 19.39161.4 (handled in 0.11.4). Claude Desktop's version numbering jumped from 5.x to 19.x; its record serializer
 (`index.chunk-DoPsNvEQ.js`) now writes 297 keys, 88 of them new. Each was classified on 2026-12-21 from Desktop's
 own code — who writes the field, who reads it, and what a load under another account, without the field, or on
 another machine does — then the account-, host- and low-confidence ones were re-derived by a second reader trying
@@ -117,3 +118,105 @@ script, and the self-test moves a record holding all 88.
 | `usedBeforeMcpScan` | Boolean: this session's folder was in use before the MCP-scan workspace-trust feature -- a grandfather flag. | Ordinary per-session state (the session genuinely predates MCP scanning; completedTurns>0). |
 | `workedBranches` | Ring buffer (<=20) of git branch names the session worked on; drives which PR cards show. | Branch-name history, portable across accounts and hosts (same repo). |
 | `workedElsewhereAt` | Millisecond timestamp that the transcript was advanced outside this window (CLI/other device); folded into idle/auto-archive math. | A bare timestamp naming no host or account. 'Elsewhere' is the source of the edit, not a stored host identity. |
+
+---
+
+## Additional fields in build 19.39161.4 (70)
+
+A newer macOS build (19.39161.4, first seen 2026-12-21 on a real Mac) serializes 70 record fields beyond the 88
+above — a background-workflow/agents, memory/skills/plugins, system-prompt, permissions/egress, Spaces/lineage and
+host/ssh/shells cluster. Classified the same way; the adversarial pass made no changes. Most of the account-bound
+ones are Cowork-serialized and absent from Code records, but are dropped on a move in case a Code record ever
+carries them. This build also adds a per-account `mod-commands.json` cache inside the Code store (a remembered
+plugin-command cache Desktop rebuilds); it is a known entry, left in place by a move. `recordKind` and `sessionType`
+are both `"ccd"` on a Code record and kept.
+
+### Account-bound (19)
+
+| Field | What it is | Why this class |
+|---|---|---|
+| `artifactHostGrant` | Grant of which artifact-hosted MCP servers + tools the session may use (frame-artifacts capability); array of {server, tools[]}. | Literally a grant (named 'Grant') authorizing MCP servers+tools for the account's artifacts, carried in the exact bundle of account/org-pushed config next to emailAddress and withheldConnectorHosts (both already ACCOUNT_BOUND). |
+| `egressAllowedDomains` | Session network egress allowlist pushed from the organization's settings (or first-party hosts on an individual plan); may be ["*"]. | An org/account-pushed network-security policy. Kept under another account, the session enforces the OLD org's egress allowlist - could reach hosts the new org forbids or block hosts it allows (cross-org policy leak). |
+| `imagineSystemPrompt` | System-prompt section string for the 'Imagine' feature, emitted only when the current org enables Imagine. | Org-gated prompt content in the account-synced prompt-text unit. |
+| `interruptedByAppCrash` | Boolean: the last interruption was an app crash (vs a clean quit); part of the quit/crash auto-resume record. | A sub-flag of the interruption record whose whole RCu group (turnOpenAt, interruptedByQuit*, interrupted*) is ACCOUNT_BOUND and dropped together so no auto-continuation fires under a new account. |
+| `localFormSessionId` | A server-side form/pane-task session id (despite the 'local' name) minted and deleted under the account's credentials. | A server-side (apiHost) id scoped to the minting account (accountId/orgId + per-account token/trustedDeviceToken). |
+| `mainChatSessionId` | The sessionId of the Project/Space 'main chat' this Cowork session is a thread of; pairs with spaceId for thread grouping. | Thread grouping needs BOTH mainChatSessionId and spaceId, and spaceId is already ACCOUNT_BOUND (dropped on account move). |
+| `memoryGuidelinesTemplate` | A rendered memory-guidelines prompt template in the account/org-pushed prompt family (sibling of systemPrompt/imagineSystemPrompt/spSectionPrompts). | Account/org-pushed rendered policy content, never seen assigned from user input. |
+| `orgCliExecPolicies` | The organization's CLI/plugin execution allow/deny policy ({status, policies}) synced per account/org. | Name and code are unambiguous org execution policy synced per account/org. |
+| `orgOtlpContentCapture` | The organization's OTLP (OpenTelemetry) telemetry content-capture policy; paired with otelConfig (the exporter endpoint). | Org-pushed observability policy; otelConfig (its pair) points at the org's collector. |
+| `outboundCCRRemoteId` | String: the SERVER-SIDE id of this session's outbound cloud/remote copy ('has cloud copy'). | A server/cloud session identifier tied to the originating account (sibling of cloudSessionId). |
+| `quitCutOthersTurn` | Boolean quit/auto-resume gate: the quit cut a turn that was NOT started by the current CLI process person. | Member of the quit/auto-resume machinery (adjacent to the ACCOUNT_BOUND interrupted* group in the serializer). |
+| `relinkedToSpace` | Holds the Space id an imported session was relinked into. | It literally stores a claude.ai Space id, which is account/org server state (spaceId itself is ACCOUNT_BOUND in the tool). |
+| `spaceIdSetBy` | Provenance of spaceId (user-placed vs auto-linked); a satellite of spaceId. | Pure satellite of the ACCOUNT_BOUND spaceId; Desktop itself nulls it when spaceId is absent, so keeping it after spaceId is dropped is an inconsistent state that also blocks the new account's auto-relink. |
+| `spacePlacedByUser` | The user explicitly placed this session into (or kept it out of) a Project/Space. | A placement decision about this session within the account's Projects/Spaces (coupled to spaceId / userSelectedProjectUuids, both account/org state). |
+| `spSectionPrompts` | The renderer's named system-prompt section texts (e.g. the computer-use safety-rules section) injected into tool-safety messages and subagent prompts. | Resolved from the account/org renderer config and synced across the account's sessions in the same prompt-text unit as systemPrompt. |
+| `systemPrompt` | The session's resolved system prompt string; at spawn becomes {type:custom,prompt} when set else preset claude_code. | Account/org-resolved prompt content, kept in sync per-account and applied only while the live account/org match the record's. |
+| `systemPromptRendererAppends` | Array of rendered prompt-append strings derived from the account/org base template + account conversation preferences + the Space. | Explicitly account/org/space-derived and re-resolved from the current account/org at every start. |
+| `turnOpenFor` | The PERSON (cliProcessPerson string) whose turn was open when the app quit/crashed; drives the app-crash-look into the interrupt/quit auto-resume. | Carries the OLD account's person identity (cliProcessPerson) AND is a member of the RCu quit/crash-resume group that Desktop clears as one unit (zCu/BCu) so no auto-continuation fires under a new account. |
+| `userSelectedProjectUuids` | claude.ai Project UUIDs (server-side, owned by the account/org, inside a Space) bound to this session; companion of spaceId. | These UUIDs name Projects owned by the old account/org, resolved only against that account/org's project cache dir pJt(accountId,orgId). |
+
+### Transient (7)
+
+| Field | What it is | Why this class |
+|---|---|---|
+| `errorConfigFile` | Error-card detail for a config_file_invalid error: {at, card:{file,backup,advice,hostLabel}}. | Part of the last-error card (the task's canonical 'error-card detail' TRANSIENT example). |
+| `errorVersion` | String: the Desktop app version captured when the last error was recorded (e.g. '19.39161.4'). | Pure last-error provenance metadata; re-set with each new error, wiped on the next good turn. |
+| `globalMemoryBaselineHash` | Baseline SHA-256 of the account's server-synced global instructions (CLAUDE.md) captured at session start, used only to detect in-session global-memory edits and decide whether to copy session edits back to global. | Derived digest that Desktop re-seeds at next start when absent, so dropping is harmless. |
+| `pendingRewind` | In-flight rewind (undo-to-a-point) operation state. Completed rewinds live separately in rewindEdges (which the tool already KEEPs). | Ephemeral in-flight operation state (like TRANSIENT 'in-flight peer messages'), explicitly reconciled/cleared against the transcript at load. |
+| `personsMessageFailed` | Notice that the person's last turn/message failed (API/stream error); feeds auto-resume/retry gating. | A recomputed turn-failure notice re-derived by scanning the transcript, in the tool's TRANSIENT error/notice family (error, coveredError, connectorsLeftOut, lostWorkUntold). |
+| `simulatorSetupWaits` | Array of pending Android/iOS simulator-setup waits, each {platform, conversation:cliSessionId, until:now+24h}. | Short-lived (24h TTL), auto-expiring wait/notice that Desktop re-establishes whenever the simulator-setup condition recurs on the next qualifying CLI turn. |
+| `turnUnderWay` | Live boolean mirror of lifecycle running/initializing for a session with a mainChatSessionId (side/page-chat); used only to compute display status. | A recomputed live-run status. A moved record is not running, so dropping yields the correct 'idle'. |
+
+### Host-bound (11)
+
+| Field | What it is | Why this class |
+|---|---|---|
+| `firstHostRepo` | String: the first git repo slug (owner/repo at a host) the HOST reported for this session's folder/worktree. | Names a repo keyed to this host's folder; the app itself keeps it on a same-folder relocation and clears it on a real cwd move. |
+| `handedOffShellIds` | Array of background-task/shell ids (task_ids) handed off so they survive a HOST restart. | Ids of background shells/processes on THIS host that survive this host's restart. |
+| `hostBranch` | String: the current git branch name reported by the HOST for this session's worktree. | Value derived from this host's working tree and recomputed by Desktop from worktreePath. |
+| `hostHookTreeGivenAt` | Number: ms timestamp of when a host hook-based worktree was given to the session. | Times a host-side worktree hand-off; meaningful only on the host whose worktree it is. |
+| `hostHookTreeRemoved` | String: the filesystem PATH of the hook-based worktree to be removed on this host. | A worktree filesystem path on this host (matches existing HOST_BOUND members worktreePath/worktreeName/folderWorktrees/keptWorktreeLeftover). |
+| `pluginInstallPaths` | Array of absolute host filesystem paths to installed plugin directories, opened as workspaces to read .claude-plugin/plugin.json. | Host filesystem paths: invalid on another host, so dropped by adopt --cwd and recomputed there; on a same-host move they stay valid, are rewritten by Desktop's profile path-rewriter, and are recomputed per account/org at session setup anyway. |
+| `processName` | The Cowork VM/sandbox process-user name; backs the in-VM cwd /sessions/<processName>, the VM mounts, the per-session storage dir and plugin-mount dirs. | Host-local VM identity, collision-checked against this host's active sessions and regenerated when absent → names a process on THIS machine. |
+| `shellsHandedOffAt` | Number: ms timestamp of when the shells were handed off for a host restart. | Timestamp companion to the host shell-handoff state; meaningful only with handedOffShellIds on this host. |
+| `spunOff` | Records the host folders/VM process-names this Cowork session was spun off from, so transcript content written before 'at' has its old /sessions/<name> paths rewritten. | Contents are host-local VM process names and session-storage folder basenames, meaningful only on the originating host for cosmetic transcript path rewriting. |
+| `userApprovedFileAccessPaths` | Per-session file-access (READ) approvals keyed by absolute host filesystem path. | Values are absolute paths on THIS host; Desktop itself runs them through its cross-host relocation path-remapper beside cwd and fsDetectedFiles.hostPath. |
+| `userApprovedFileOpenPaths` | Per-session file-OPEN approvals keyed by absolute host filesystem path (open-side twin of the read list). | Identical nature to userApprovedFileAccessPaths: absolute host paths remapped on relocation. |
+
+### Session state (kept) (33)
+
+| Field | What it is | Why this class |
+|---|---|---|
+| `agentPicks` | Array of {taskId,model,effort} recording each agent task's model/effort pick, slice(-100). | Per-agent historical bookkeeping; model names generic (claude-*), taskIds local. |
+| `approvedToolNames` | Per-session always-allow permission allowlist of tool names (built-ins plus MCP entries shaped mcp__<server>__<tool>). | Plain per-session permission memory, same family the tool already KEEPs (sessionPermissionUpdates, alwaysAllowedReasons, permissionMode). |
+| `artifactsMcpSources` | Set of resolved artifact SOURCE references this session verified/served via the artifacts MCP; sibling of publishedArtifacts[].sourcePath, used for the isSessionSource check. | Desktop treats it as the direct twin of publishedArtifacts (already KEEP, also holds local sourcePaths) - same gate and same carry/restore in every transform. |
+| `checkInDueAt` | Number; the next cron/loop check-in time, snapshotted at quit from the session's own armed cron/loop schedule; shown in the UI. | Derived display timestamp, companion to armedWorkAtQuit (KEEP). |
+| `chromePermsBeforeUnsupervised` | Saved snapshot {mode, domains?} of Chrome permission mode + allowed domains taken before the session entered unsupervised (skip_all_permission_checks) mode, used to restore on exit. | It is only the saved prior value of chromePermissionMode + chromeAllowedDomains, both already KEEP (Desktop-4 Chrome grants, session state). domains are URL domains (not host paths), mode is an enum. |
+| `continuedAfterRunEnded` | Boolean: the person continued this scheduled-task session after its run ended, so it is no longer treated as an active scheduled run. | Sibling of scheduledTaskDeleted/scheduledRunContinued/personWroteAfterStart (all KEEP). |
+| `cutHoldsNoAgents` | Boolean turn-cycle-health modifier: last turn was cut short and the hold had no agents; gates whether a cut-short recovery affordance is surfaced. | Companion of lastTurnCutShort (KEEP). Per-session turn-health UI state; no account/host identity. |
+| `designSystemPick` | The user's selected design-system UUIDs for the Claude design feature. | User selection referencing org/account design-library uuids. |
+| `docxEditingCarveout` | Per-session capability toggle enabling docx editing; re-supplied per message from the renderer send options and fed to the system-prompt/tools builder. | Boolean per-session capability toggle re-supplied by the renderer on each send; no stored account/org id and no org-policy-backend push on its write path. |
+| `effortOverride` | Explicit per-session override of the model reasoning-effort level. | A plain model-behaviour knob, same family the tool already KEEPs (effort, effortInherited, lastSpawnEffort, model). |
+| `finishedWorkflows` | Array of background local_workflow task_ids the session saw finish (completed/failed), slice(-64), used to suppress re-resume of already-finished workflows. | Conversation-local workflow task_ids, not claude.ai/server ids. |
+| `frameArtifactsEnabled` | Per-session toggle for the frame-artifacts feature. The HIPAA/org gate lives in the separate sibling field frameArtifactsPastHipaaFloor plus the live product gate t. a helper. | Per-session capability toggle re-gated at runtime; the org/HIPAA enforcement is carried by the separate frameArtifactsPastHipaaFloor field (not in this group) and a live gate. |
+| `hadConversationPlugin` | Sticky per-session flag: a conversation plugin was loaded at some point this session (companion of the live conversationPluginLoaded, which is already KEEP in KNOWN_KEYS). | Plain per-session UI/state boolean; no account identity, no host path. |
+| `hostLoopMode` | Boolean: whether this session's Claude Code runs ON THIS HOST (host loop) vs in a cloud/Cowork VM. true=ccd_host_loop/cliRunsOnThisHost. | Benign per-session execution-mode flag; carries no account/org/server identity and no host path (it says 'runs on a host', not WHICH host). |
+| `humbleKettleShowModes` | Array of 'show mode' strings passed to the in-app app-views/widget-tools MCP server. | Per-session UI/capability config for a local widget feature; no account identity, server id or host path. |
+| `initialMessage` | The opening user message text of the session, cached for auto-title generation and pre-transcript display. | The user's own conversation text; carries no account identity and no host path, so it loads correctly under any account/host. |
+| `mcqAnswers` | Map of the user's answers to in-conversation AskUserQuestion (multiple-choice) tool calls, keyed by tool-use block id. | Pure per-conversation content keyed by conversation-scoped block ids; no account or host binding. |
+| `memoryEnabled` | Per-session memory toggle; whether the user left memory on for this session. | Plain per-session user toggle; the account/org memory switch (ht.t/ht.n) is consulted live with the current account. |
+| `memoryOffForTask` | Per-session / per-scheduled-task flag: memory is off for this task; when set it forces memoryEnabled=false on start/branch. | Boolean per-task user choice, re-applied to memoryEnabled on the next branch/start. |
+| `offersHumbleKettle` | Per-session boolean: whether this session offers the Humble Kettle app-views/widget feature. | Per-session capability flag for a local feature. Keeping it under another account is harmless because loading the local claude-app-views server is independently re-gated by t. a helper at load; the flag carries no identity/grant/server id. |
+| `parentSessionId` | Dispatch/spawn lineage: the sessionId this session was spawned from (= spawnedFrom.sessionId). | Same family as dispatchParentId, displayParentSessionId, spawnedFrom, lineageDetached — all already KEEP in the tool, with the comment 'none carries account identity or a host path'. |
+| `pendingBranchSession` | A not-yet-executed branch: branch from local session branchedFromSessionId at a message, resuming conversation cliSessionIdToResume. | Holds only local session/conversation UUIDs (no account/host identity). |
+| `pinnedSpawnEffort` | Per-session pinned spawn effort; second in the effort-resolution chain after effortOverride. | Same family and reasoning as effortOverride - an effort-level value, model-behaviour state only. |
+| `pluginsEnabled` | Per-session plugins toggle (!==false). Org gate evaluated separately and live. | Same as skillsEnabled: per-session toggle, org gate re-applied from current account. |
+| `previousCliSessionIds` | The session's own history of prior CLI (conversation) ids, used to locate/forget transcript files when the session is deleted (the 'deletion record'). | Conversation-id history for this same session — same family as priorCliSessionIds / overflowCliSessionIds / givenUpCliSessionIds (all KEEP). |
+| `promptRecordRefreshed` | Per-session flag marking that an IMPORTED session's prompt record was re-rendered; gated entirely by importedFrom and meaningless for a non-imported/rehomed session. | Import-lifecycle bookkeeping; only read when importedFrom is set, which a rehomed record lacks, so it is inert and harmless. |
+| `questionAskedAt` | Number; timestamp when Claude last ended a turn with a question to the user, used to show a 'waiting on your answer' indicator for up to 7 days. | Per-session conversation state (local timestamp derived from the session's own last result). |
+| `sessionType` | The session-kind string. For Code it is implied by recordKind:"ccd"; it is persisted on Cowork/Chat records where it is the kind and gates every tool server. | Load-bearing kind discriminator: dropping it disables the tool surface / mislabels the session kind, which breaks it. |
+| `skillsEnabled` | Per-session skills toggle (!==false means skills allowed). Org 'skills off' policy is evaluated separately and live from the current orgId. | Plain per-session capability toggle; org gate re-applied from the current account/org. |
+| `slashCommands` | Cached list of slash-command NAMES available to the session (built-ins + skill + plugin command names), used to render the slash menu. | A list of command names (not paths, not identity), re-reported by the CLI on the next run (commands_changed) and refreshed on skill reload. |
+| `stoppedTasks` | Array of background task_ids NOT to resume, slice(-128); union of tasksNotToResume and endedWorkflows. | Local task_ids; keeping preserves the do-not-resume list and only generates a note, never an account action. |
+| `titleRenamedRemotely` | Boolean: the title was last set by a remote/engine (CLI) source rather than a local auto-title, so the app should not overwrite it. | Benign title-provenance flag that travels with the (KEEP) title/titleSource/previousTitles; carries no account/org/server identity and no host path. |
+| `wakeableAgents` | Array of agent task_ids that wake on message, slice(-1000); the session's own subagents/workflow agents. | Local subagent/workflow task_ids; plain per-session agent bookkeeping with no account or host identity. |

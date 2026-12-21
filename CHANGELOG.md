@@ -4,6 +4,36 @@ One version for the whole project: both tools (`ccd-rehome`, `st-bundle`) and th
 says what changed, what was tested, and what was not. Dates are when the change was made; Desktop and CLI
 versions are the ones it was measured against.
 
+## 0.11.4 — 2026-12-21
+
+**A newer Desktop 19 build (19.39161.4, macOS).** 0.11.3 was based on Desktop 19.9903.1 (Linux); the Mac had
+auto-updated to **19.39161.4**, whose record serializer writes **70 more fields** 0.11.3 did not know, so moves there
+still needed `--accept-drift`. Verified by pulling that Mac's own Desktop bundle and diffing its full serializer field
+set (318-key literal + schema constants + 94 fields across its 51 live records) against 0.11.3. Classified all 70 from
+that build's code, adversarially verified (no changes). `references/desktop19-fields.md` now has a per-field table for
+each build; summary in `mechanics.md` §5b.
+- **Dropped on a move to another account (19 + 7):** org-pushed policy (`orgCliExecPolicies`, `orgOtlpContentCapture`,
+  `egressAllowedDomains`, `userSelectedProjectUuids`), account/org-resolved prompt content (`systemPrompt`,
+  `systemPromptRendererAppends`, `spSectionPrompts`, `imagineSystemPrompt`, `memoryGuidelinesTemplate`), claude.ai
+  Space ids (`mainChatSessionId`, `relinkedToSpace`, `spaceIdSetBy`, `spacePlacedByUser`), a server-side outbound
+  cloud id (`outboundCCRRemoteId`), an artifacts-host grant, a form id, two more quit/interrupt marks; plus 7
+  transient flags Desktop recomputes.
+- **Machine-bound (11; dropped only by `adopt --cwd`):** host repos/branches, host hook-tree marks, handed-off
+  shells, host-approved file paths, `pluginInstallPaths`, the Cowork sandbox process-user, `spunOff`.
+- **Kept as session state (33):** background-workflow/agent bookkeeping (`finishedWorkflows`, `stoppedTasks`,
+  `wakeableAgents`, …), per-session memory/skills/plugins toggles, lineage pointers, capability/mode flags, and
+  `artifactsMcpSources` (Desktop drops it only on a cwd change, with its twin `publishedArtifacts`). `sessionType`
+  (`"ccd"` on a Code record) is kept alongside `recordKind`.
+- **New file `mod-commands.json`** inside the Code store (`claude-code-sessions/<acct>/<org>/`), a per-account cache
+  of remembered plugin commands Desktop rebuilds: now a known entry, left in place by a move (it tripped DRIFT as an
+  unknown entry before).
+- **Ownership re-confirmed** for this build: no record field is compared with the signed-in account at load/list; the
+  init line's new trailing `, existingSessions=N` and the `Loaded N` suffixes are already tolerated.
+
+**Tested:** `tests/run_all.py`: session-rehome 607 checks (6 new in "Desktop 19.39161.4 (a newer macOS build): 70 more
+record fields, and the mod-commands.json entry"; the 5 non-fixture checks each failed on 0.11.3 first),
+session-transporter 40 checks, repository tests. tested.json records this Mac (Desktop 19.39161.4).
+
 ## 0.11.3 — 2026-12-21
 
 **Claude Desktop 19.** Desktop's version jumped from 5.x to 19.9903.1, and its record serializer grew: it now writes

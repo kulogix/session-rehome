@@ -303,6 +303,25 @@
         "selftest"
       ],
       "notes": "Desktop version jumped to 19.9903.1; its 88 new record fields classified and all known (doctor 0 unknown across 5 profiles); tests/run_all.py all passed"
+    },
+    {
+      "tool": "0.11.4",
+      "desktop": "19.39161.4",
+      "os_family": "macOS",
+      "os": "macOS 26.6.2",
+      "arch": "arm64",
+      "python": "3.9.6",
+      "date": "2026-12-21",
+      "profiles": 1,
+      "drift": {
+        "unknown_record_fields": 0,
+        "unknown_entries": 0
+      },
+      "verified": [
+        "doctor",
+        "dry-run"
+      ],
+      "notes": "a newer Desktop 19 build than 19.9903.1 (70 more record fields + mod-commands.json, all classified); doctor 0 unknown across 51 live records, read-only on the real Desktop"
     }
   ]
 }

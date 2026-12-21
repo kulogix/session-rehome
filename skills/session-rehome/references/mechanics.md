@@ -265,7 +265,12 @@ are in the script, and the self-test moves a record holding all 138.
   `index.chunk-DsTgL63G.js` @23201]. When it does run, it copies sessions with new ids, so it never collides with a
   record this tool moved.
 
-### 5b. Desktop 19 (19.9903.1, Linux, first seen 2026-12-21)
+### 5b. Desktop 19 (19.9903.1 Linux, and 19.39161.4 macOS, first seen 2026-12-21)
+
+Desktop 19 was seen as two different builds in one day: **19.9903.1** (Linux) and the newer **19.39161.4** (macOS,
+auto-updated). They do not carry the same fields — 19.39161.4's serializer writes 70 record keys beyond 19.9903.1's.
+Both builds' fields are classified and known; `references/desktop19-fields.md` has the per-field table for each. The
+summary below is 19.9903.1; the 19.39161.4 delta follows it.
 
 Claude Desktop's version jumped from 5.x to 19.x. Its record serializer [C: `index.chunk-DoPsNvEQ.js` @194935, the
 object literal returning `{recordKind:"ccd",…}`, plus the new-record constructor at @229966] writes 297 record keys,
@@ -305,6 +310,33 @@ full table with the reason per field is `references/desktop19-fields.md`. Summar
   that path-bearing line and mis-detected the org on a shared macOS log, and `verify` could misread the count.
 - **Cowork-only, noted not handled:** Desktop 19 adds a `session-load-order.idx` file and an `agent/` subfolder in the
   **Cowork** store only; a Cowork move already refuses (`agent` is user data), and a Code move never touches them.
+
+**Build 19.39161.4 (macOS), 70 more record fields and one new file.** The newer build adds, to the Code serializer:
+- **Account-bound, dropped (19):** org-pushed policy (`orgCliExecPolicies`, `orgOtlpContentCapture`,
+  `egressAllowedDomains`, `userSelectedProjectUuids`), account/org-resolved prompt content (`systemPrompt`,
+  `systemPromptRendererAppends`, `spSectionPrompts`, `imagineSystemPrompt`, `memoryGuidelinesTemplate`), claude.ai
+  Space ids (`mainChatSessionId`, `relinkedToSpace`, `spaceIdSetBy`, `spacePlacedByUser`), a server-side outbound
+  cloud id (`outboundCCRRemoteId`), an artifacts-host grant (`artifactHostGrant`), a form id (`localFormSessionId`),
+  and two more interrupt/turn marks of the quit-resume group (`interruptedByAppCrash`, `quitCutOthersTurn`,
+  `turnOpenFor`). Most are Cowork-serialized and absent from Code records, but are dropped in case one appears.
+- **Transient, dropped (7):** `errorConfigFile`, `errorVersion`, `globalMemoryBaselineHash`, `pendingRewind`,
+  `personsMessageFailed`, `simulatorSetupWaits`, `turnUnderWay`.
+- **Host-bound (11):** host repos/branches (`firstHostRepo`, `hostBranch`), host hook-tree marks, handed-off shells
+  (`handedOffShellIds`, `shellsHandedOffAt`), host-approved file paths (`userApprovedFileAccessPaths`,
+  `userApprovedFileOpenPaths`), `pluginInstallPaths`, the Cowork sandbox process-user (`processName`), `spunOff`.
+- **Session state, kept (33):** background-workflow/agent bookkeeping (`finishedWorkflows`, `stoppedTasks`,
+  `wakeableAgents`, `agentPicks`, `cutHoldsNoAgents`, `continuedAfterRunEnded`, `checkInDueAt`), per-session
+  memory/skills/plugins toggles, lineage pointers (`parentSessionId`, `previousCliSessionIds`), capability and mode
+  flags, and `artifactsMcpSources` (the twin of `publishedArtifacts`: Desktop drops both only on a cwd change, so
+  KEEP). `sessionType` is kept — it is `"ccd"` on a Code record and tool-enable checks read it.
+- **`mod-commands.json`:** a new per-account file *inside* the Code store
+  (`claude-code-sessions/<acct>/<org>/mod-commands.json`), a cache of remembered plugin ("mod") commands Desktop
+  rebuilds. It is a known entry, left in place by a move (like `archived-sessions.idx`). [C: `index.chunk-c51lmq3a.js`
+  @3031564, @1593957]
+- **Ownership still holds:** no record field is compared with the signed-in account at load/list; `recordKind`/
+  `sessionType` key off `"ccd"` only; the init line gained a trailing `, existingSessions=N` after `orgId` (the
+  tool's regex stops at `orgId` and is not end-anchored, so it is ignored), and the `Loaded N` line's suffixes are
+  the same two the tool already tolerates.
 
 ## 4a. CLI vs Desktop conversations
 

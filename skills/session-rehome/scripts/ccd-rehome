@@ -89,7 +89,7 @@ Project, docs and issues: https://github.com/kulogix/session-rehome
 import argparse, datetime, errno, glob, hashlib, json, os, platform, re, shutil, signal, sqlite3, stat, subprocess, \
     sys, tempfile, time
 
-VERSION = "0.11.3"
+VERSION = "0.11.4"
 PROJECT_URL = "https://github.com/kulogix/session-rehome"
 TESTED_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tested.json")
 
@@ -245,7 +245,16 @@ ACCOUNT_BOUND = ("remoteMcpServersConfig", "withheldConnectorHosts", "remoteCont
                  "answeredOffAppSignIn", "answeredThroughLauncher", "connectorKeyHolders", "interruptedAgentsOnly",
                  "interruptedAtPermissionsCard", "interruptedInMadeFolder", "madeByPerson", "pinCopyId",
                  "remoteControlAwaitsSignIn", "remoteControlCopyKeptToPark", "saidFirstParty", "servedLocalCalls",
-                 "turnOpenAt")
+                 "turnOpenAt",
+                 # Desktop 19.39161.4 (a newer build than 19.9903.1; classified from its code, mechanics.md §5b): org-
+                 # pushed policy and account/org-resolved prompt content (most are Cowork-serialized but dropped here
+                 # too in case a Code record ever carries them), claude.ai Space/project ids and a server-side outbound
+                 # cloud id, and two more interrupt/turn marks of the quit-resume group.
+                 "artifactHostGrant", "egressAllowedDomains", "imagineSystemPrompt", "interruptedByAppCrash",
+                 "localFormSessionId", "mainChatSessionId", "memoryGuidelinesTemplate", "orgCliExecPolicies",
+                 "orgOtlpContentCapture", "outboundCCRRemoteId", "quitCutOthersTurn", "relinkedToSpace",
+                 "spSectionPrompts", "spaceIdSetBy", "spacePlacedByUser", "systemPrompt", "systemPromptRendererAppends",
+                 "turnOpenFor", "userSelectedProjectUuids")
 # Fields that point at the ORIGIN MACHINE (its filesystem, displays, apps, browser tabs). Kept on a same-host move;
 # dropped when a record is adopted on another host / under another cwd (`adopt --cwd`), where they would name
 # things that do not exist. cwd/originCwd are rewritten instead.
@@ -270,13 +279,22 @@ HOST_BOUND = ("gitAnchors", "gitAnchorsFolderRealpath", "gitAnchorsLookupOnly", 
               "devIntentsByFolder", "enteredWorktree", "enteredWorktreeOnHost", "glacier", "glacierChoices",
               "glacierMember", "inheritedPick", "lastWorktreeBranch", "leftWorktreeSubfolder", "linkedLaunchFolder",
               "remoteWorktreeRemovalOwedAt", "scratchLeft", "scratchNotesLeft", "startAddedFolders",
-              "startListedFolders", "viaGateway", "worktreeSubfolder", "writtenRepositoriesOnHost")
+              "startListedFolders", "viaGateway", "worktreeSubfolder", "writtenRepositoriesOnHost",
+              # Desktop 19.39161.4: host repos/branches, host hook-tree marks, handed-off shells, host-approved file
+              # paths, plugin install paths, the Cowork sandbox process-user, and the spun-off-on-this-host flag.
+              "firstHostRepo", "handedOffShellIds", "hostBranch", "hostHookTreeGivenAt", "hostHookTreeRemoved",
+              "pluginInstallPaths", "processName", "shellsHandedOffAt", "spunOff", "userApprovedFileAccessPaths",
+              "userApprovedFileOpenPaths")
 # Transient state Desktop recreates if still true.
 TRANSIENT = ("cliBinaryPin", "error", "errorAt", "errorRows", "priorErrorMark",
              # Desktop 5.11492.0: error-card detail and in-flight peer messages between sessions of the old folder
              "coveredError", "errorCategory", "errorCode", "peerInbound", "restartErrorMark", "tccFolderKind",
              # Desktop 19.9903.1: two derived UI notices Desktop recomputes at the next launch
-             "connectorsLeftOut", "lostWorkUntold")
+             "connectorsLeftOut", "lostWorkUntold",
+             # Desktop 19.39161.4: a settings-error snapshot, a hash Desktop recomputes, and short-lived turn/rewind
+             # and messaging flags Desktop sets afresh.
+             "errorConfigFile", "errorVersion", "globalMemoryBaselineHash", "pendingRewind", "personsMessageFailed",
+             "simulatorSetupWaits", "turnUnderWay")
 # Models that only exist on a local/3p gateway; an Anthropic account cannot start them.
 LOCAL_MODEL_RE = re.compile(os.environ.get("CCD_REHOME_LOCAL_MODEL_RE", r"^claude-local-.*$"))
 FALLBACK_MODEL = os.environ.get("CCD_REHOME_FALLBACK_MODEL", "claude-opus-5-5")
@@ -336,7 +354,19 @@ KNOWN_KEYS = set(ACCOUNT_BOUND) | set(TRANSIENT) | set(HOST_BOUND) | {
     "ranBehindRestrictedProgram", "recordKind", "relayedLast", "rosyPuzzleId", "scheduledTaskDeleted",
     "sendToProjectRemoteControlOffer", "sourceRepo", "standingAsk", "starryFog", "titleSetAtMs",
     "toolsHeldFor", "toolsHeldUntilAnswer", "unansweredAsk", "usedBeforeMcpScan", "workedBranches",
-    "workedElsewhereAt"}
+    "workedElsewhereAt",
+    # Desktop 19.39161.4 (first seen on a real Mac, 2026-12-21): plain session state, kept. Background-workflow and
+    # agent bookkeeping, turn/ask state, per-session memory/skills/plugins toggles, lineage pointers, capability and
+    # mode flags. recordKind="ccd" and sessionType="ccd" stay as the record's type tags. None carries account
+    # identity or a host path (mechanics.md §5b, references/desktop19-fields.md).
+    "agentPicks", "approvedToolNames", "artifactsMcpSources", "checkInDueAt",
+    "chromePermsBeforeUnsupervised", "continuedAfterRunEnded", "cutHoldsNoAgents", "designSystemPick",
+    "docxEditingCarveout", "effortOverride", "finishedWorkflows", "frameArtifactsEnabled",
+    "hadConversationPlugin", "hostLoopMode", "humbleKettleShowModes", "initialMessage", "mcqAnswers",
+    "memoryEnabled", "memoryOffForTask", "offersHumbleKettle", "parentSessionId", "pendingBranchSession",
+    "pinnedSpawnEffort", "pluginsEnabled", "previousCliSessionIds", "promptRecordRefreshed",
+    "questionAskedAt", "sessionType", "skillsEnabled", "slashCommands", "stoppedTasks",
+    "titleRenamedRemotely", "wakeableAgents"}
 
 
 def portable(rec):
@@ -396,12 +426,14 @@ def _special_files(path):
 #           Desktop 5: archived-sessions.idx(.tmp) (a cache of archived ids, rebuilt by Desktop), owed-bridge-delete_<sha256>
 #           (the account's Remote Control delete retries: never moved), imported-staging/ (conversations of imported
 #           sessions not resumed yet: validate refuses such a record), local_*.json.tmp (an unfinished write: validate
-#           refuses, since Desktop restores a record from it when the .json is gone)
+#           refuses, since Desktop restores a record from it when the .json is gone);
+#           Desktop 19.39161.4: mod-commands.json (a per-account cache of remembered plugin/"mod" commands, rebuilt
+#           by Desktop from the plugin registry: left in place, like archived-sessions.idx)
 #   cowork: sessions (local_*), plus in 4.x a per-account workspace: caches/config Desktop recreates (left in place)
 #           and USER DATA whose link to sessions is not yet understood (spaces, agents) -> a Cowork move refuses.
 KNOWN_ENTRIES = re.compile(r"^(local_.+\.json|deleted_.+|backlog|scheduled-tasks\.json|waiting-input|.*\.rehome-tmp-\d+|"
                            r"archived-sessions\.idx(\.tmp)?|owed-bridge-delete_[0-9a-f]{64}|imported-staging|"
-                           r"local_.+\.json\.tmp)$")
+                           r"mod-commands\.json|local_.+\.json\.tmp)$")
 COWORK_CACHE = {"rpm", "cowork_plugins", "cowork-gb-cache.json", ".claude.json", ".claude.json.lock", "backups", "debug",
                 "scheduled-tasks.json"}
 COWORK_USERDATA = {"spaces.json", "agent", "cowork_settings.json"}

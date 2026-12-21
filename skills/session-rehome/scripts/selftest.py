@@ -4722,6 +4722,62 @@ try:
           "the target org is read from a '(read ahead)'-suffixed Loaded line (real_inits no longer swallows the suffix)")
     shutil.rmtree(d9h)
 
+    print("Desktop 19.39161.4 (a newer macOS build): 70 more record fields, and the mod-commands.json entry")
+    # Classified from that build's own code (references/desktop19-fields.md, "Additional fields in build 19.39161.4").
+    AB9b = ["artifactHostGrant", "egressAllowedDomains", "imagineSystemPrompt", "interruptedByAppCrash",
+            "localFormSessionId", "mainChatSessionId", "memoryGuidelinesTemplate", "orgCliExecPolicies",
+            "orgOtlpContentCapture", "outboundCCRRemoteId", "quitCutOthersTurn", "relinkedToSpace",
+            "spSectionPrompts", "spaceIdSetBy", "spacePlacedByUser", "systemPrompt",
+            "systemPromptRendererAppends", "turnOpenFor", "userSelectedProjectUuids"]
+    TR9b = ["errorConfigFile", "errorVersion", "globalMemoryBaselineHash", "pendingRewind", "personsMessageFailed",
+            "simulatorSetupWaits", "turnUnderWay"]
+    HB9b = ["firstHostRepo", "handedOffShellIds", "hostBranch", "hostHookTreeGivenAt", "hostHookTreeRemoved",
+            "pluginInstallPaths", "processName", "shellsHandedOffAt", "spunOff",
+            "userApprovedFileAccessPaths", "userApprovedFileOpenPaths"]
+    KP9b = ["agentPicks", "approvedToolNames", "artifactsMcpSources", "checkInDueAt",
+            "chromePermsBeforeUnsupervised", "continuedAfterRunEnded", "cutHoldsNoAgents",
+            "designSystemPick", "docxEditingCarveout", "effortOverride", "finishedWorkflows",
+            "frameArtifactsEnabled", "hadConversationPlugin", "hostLoopMode", "humbleKettleShowModes",
+            "initialMessage", "mcqAnswers", "memoryEnabled", "memoryOffForTask", "offersHumbleKettle",
+            "parentSessionId", "pendingBranchSession", "pinnedSpawnEffort", "pluginsEnabled",
+            "previousCliSessionIds", "promptRecordRefreshed", "questionAskedAt", "sessionType",
+            "skillsEnabled", "slashCommands", "stoppedTasks", "titleRenamedRemotely", "wakeableAgents"]
+    check(len(set(AB9b + TR9b + HB9b + KP9b)) == 70, "(fixture) 70 distinct newer-build fields")
+    d9b = os.path.join(home, "desktop19b-home"); os.makedirs(d9b)
+    pb = profile(d9b, "acct-b9", signed_in=B, logs=[init("09:00:00", B, OB)])
+    sb = os.path.join(pb, "claude-code-sessions")
+    vals = {k: True for k in AB9b + TR9b + HB9b + KP9b}
+    vals.update(recordKind="ccd", sessionType="ccd", mainChatSessionId="local_main",
+                orgCliExecPolicies={"x": 1}, egressAllowedDomains=["a.example"], outboundCCRRemoteId="cse_out")
+    rec(os.path.join(sb, A, OA), "b9b9b9b9-0000-4000-8000-000000000001", "every newer-build field", **vals)
+    # mod-commands.json, Desktop 19.39161.4's new per-account cache inside the Code store, is left in place
+    open(os.path.join(sb, A, OA, "mod-commands.json"), "w", encoding="utf-8").write('{"rows": []}')
+    rc, out = run(d9b, "doctor")
+    check("0 unknown field(s)" in out and "session-dir entries: 0 unknown" in out,
+          "doctor: none of the 70 newer-build fields is unknown, and mod-commands.json is a known entry")
+    rc, out = run(d9b, "rehome", "acct-b9")
+    mf = os.path.join(sb, B, OB, "local_b9b9b9b9-0000-4000-8000-000000000001.json")
+    mr = json.load(open(mf, encoding="utf-8")) if os.path.exists(mf) else {}
+    check(rc == 0 and mr and not set(AB9b + TR9b) & set(mr),
+          "an account move drops the 19 account-bound fields (org policy, account/org-resolved prompt content, Space "
+          "ids, an outbound cloud id, more interrupt marks) and the 7 transient ones")
+    check(set(HB9b + KP9b) <= set(mr) and mr.get("recordKind") == "ccd" and mr.get("sessionType") == "ccd",
+          "it keeps the 11 machine-bound and the 33 session-state fields, recordKind and sessionType 'ccd' among them")
+    check(os.path.exists(mf) and os.path.exists(os.path.join(sb, A, OA, "mod-commands.json"))
+          and not os.path.exists(os.path.join(sb, B, OB, "mod-commands.json")),
+          "the move succeeds, and mod-commands.json (an account-local cache) is left in the old account's folder, "
+          "not moved")
+    out_fb = os.path.join(d9b, "exportedb.json")
+    rc, out = run(d9b, "export-record", "acct-b9", "--only", "b9b9b9b9", "--out", out_fb)
+    profile(d9b, "acct-b9c", signed_in=C, logs=[init("09:00:00", C, OC)])
+    rc, out = run(d9b, "adopt", "acct-b9c", "--record", out_fb, "--cwd", "/new/host/proj")
+    ad = glob.glob(os.path.join(d9b, ".claude-instances", "acct-b9c", "claude-code-sessions", C, OC, "local_*.json"))
+    ar = json.load(open(ad[0], encoding="utf-8")) if ad else {}
+    check(rc == 0 and ar and not set(AB9b + TR9b + HB9b) & set(ar) and set(KP9b) <= set(ar)
+          and ar.get("recordKind") == "ccd",
+          "export-record + adopt --cwd (another machine) also drop the 11 machine-bound fields, keep the 33 state ones")
+    shutil.rmtree(d9b)
+
 finally:
     shutil.rmtree(home)
 print(f"\n{'ALL PASS' if not fails else str(len(fails)) + ' FAILED'}")
