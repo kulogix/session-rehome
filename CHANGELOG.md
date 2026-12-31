@@ -4,6 +4,12 @@ One version for the whole project: both tools (`ccd-rehome`, `st-bundle`) and th
 says what changed, what was tested, and what was not. Dates are when the change was made; Desktop and CLI
 versions are the ones it was measured against.
 
+## Unreleased
+
+**Documentation only.** The README now says that Codex in the ChatGPT desktop app needs no rehoming after an account
+switch, what the switch clears, and what was and was not tested (ChatGPT Desktop 26.1218.102019, macOS, 2026-12-31).
+No tool changed.
+
 ## 0.11.4 — 2026-12-21
 
 **A newer Desktop 19 build (19.39161.4, macOS).** 0.11.3 was based on Desktop 19.9903.1 (Linux); the Mac had

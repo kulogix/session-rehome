@@ -170,6 +170,21 @@ ccd-rehome resume-cli default --only ID
 
 What carries over in each direction: [docs/cli-and-desktop.md](docs/cli-and-desktop.md).
 
+## ChatGPT Desktop (Codex): no rehoming needed
+
+These tools are for Claude only. If you use Codex in the **ChatGPT desktop app** and switch ChatGPT accounts, you do
+not need one: Codex projects, chats and pins on that computer stay in the sidebar whichever account is signed in, with
+their full history.
+
+- **Before you switch:** send or copy any unsent message. The app clears drafts, prompt history and open tabs when the
+  account changes.
+- **Not shared:** regular ChatGPT chats stay with their own account, and each account keeps its own project order.
+
+Measured on macOS with ChatGPT Desktop 26.1218.102019 on 2026-12-31, switching between two accounts and back: chats
+made under each account opened under the other, and an older chat was continued under the second account. Not tested:
+other versions and systems, continuing a chat created on this version from the other account, and the Codex CLI, whose
+source code limits its resume list to the signed-in account. A later release can change any of this.
+
 ## What it never does
 
 - **Sign you in or out.** It never reads passwords, tokens or cookies; it only notes whether a login exists.
