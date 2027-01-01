@@ -338,6 +338,16 @@ full table with the reason per field is `references/desktop19-fields.md`. Summar
   tool's regex stops at `orgId` and is not end-anchored, so it is ignored), and the `Loaded N` line's suffixes are
   the same two the tool already tolerates.
 
+**Build 20.12914.0 (macOS), 66 more record fields.** A third build in the 19/20 line, classified in a single pass
+(weekly quota near its cap; no multi-agent verify this time, so the classes use the safe-direction bias and the
+families established above — a mis-classification here is possible and should be re-verified when budget allows).
+Account-bound (3): `signInAskedOf`, `startedWithConnectorApp`, `untoldToMainChat`; transient (2): `agentNotFound`,
+`errorModel`; host-bound (11): `addedFolderPlaces`, `disconnectedFolders`, `movedToHostFolder`, `networkFiles`,
+`projectPlace`, `runsOnMachines`, `sshUnseenAsk`, `sshWorksElsewhere`, `userSelectedFiles`, `worktreeOf`, `leftRunning`
+(an OS-keychain-encrypted blob, host-bound by its key); the other 50 are plain session state (turn/answer/stop/
+thinking, drafts, plan, saved lists, review/card state, lineage/version ids). No new per-account file; ownership
+unchanged. Per-field list in `references/desktop19-fields.md`.
+
 ## 4a. CLI vs Desktop conversations
 
 - **Same files.** A conversation is `~/.claude/projects/<mangle(realpath(cwd))>/<cliSessionId>.jsonl`,

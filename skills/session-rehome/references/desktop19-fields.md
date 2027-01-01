@@ -1,4 +1,4 @@
-# Desktop 19 record fields (19.9903.1 and 19.39161.4)
+# Desktop 19/20 record fields (19.9903.1, 19.39161.4, 20.12914.0)
 
 The session-record fields Claude Desktop 19.x added that earlier ccd-rehome did not know, and how each is
 handled. The first set (88) is from build 19.9903.1 (handled in 0.11.3); a later section covers 70 more from the
@@ -220,3 +220,37 @@ are both `"ccd"` on a Code record and kept.
 | `stoppedTasks` | Array of background task_ids NOT to resume, slice(-128); union of tasksNotToResume and endedWorkflows. | Local task_ids; keeping preserves the do-not-resume list and only generates a note, never an account action. |
 | `titleRenamedRemotely` | Boolean: the title was last set by a remote/engine (CLI) source rather than a local auto-title, so the app should not overwrite it. | Benign title-provenance flag that travels with the (KEEP) title/titleSource/previousTitles; carries no account/org/server identity and no host path. |
 | `wakeableAgents` | Array of agent task_ids that wake on message, slice(-1000); the session's own subagents/workflow agents. | Local subagent/workflow task_ids; plain per-session agent bookkeeping with no account or host identity. |
+
+---
+
+## Build 20.12914.0 (66)
+
+A third build in the 19/20 line (first seen 2027-01-01). Classified in a single pass under a tight weekly-quota
+budget, with **no multi-agent verification step** this time, so the classes lean on the safe direction (drop
+identity and connector state, host-bind paths/worktrees/ssh, keep plain session state) and the families established
+above. They should be re-verified when budget allows. Only `stoppedBySomebodyAt` appeared in live records; the rest
+are latent. `recordKind`/`sessionType` (`"ccd"`) kept.
+
+**Account-bound (3)** — dropped on an account move:
+- `signInAskedOf` — identities a pending sign-in was asked of
+- `startedWithConnectorApp` — the connector app a session was started with
+- `untoldToMainChat` — flag that the session owes its Space main chat a notice
+
+**Transient (2)** — dropped, Desktop recomputes:
+- `agentNotFound` — error flag: the session's custom agent file was not found
+- `errorModel` — the model captured on an error card
+
+**Host-bound (11)** — kept on a same-host move, dropped by `adopt --cwd`:
+- `addedFolderPlaces` — map of added working-folder placements on this host
+- `disconnectedFolders` — folders disconnected from the session
+- `leftRunning` — OS-keychain-encrypted left-running-at-quit blob (host keychain)
+- `movedToHostFolder` — a session moved into a host folder
+- `networkFiles` — network file paths used by the session
+- `projectPlace` — repo/worktree placement for the project base repo
+- `runsOnMachines` — per-machine/server run bookkeeping (runIds, toolUseIds)
+- `sshUnseenAsk` — a pending ssh-host question
+- `sshWorksElsewhere` — an alternate ssh host key the session also works on
+- `userSelectedFiles` — file paths the person selected
+- `worktreeOf` — the worktree this session belongs to
+
+**Session state, kept (50):** `artifactsSaved`, `checkedInAfterStop`, `cliInPlanMode`, `closedByClaude`, `contextAfterSummary`, `continuedAsText`, `draftCalls`, `draftEndedNotice`, `draftsAside`, `earlierVersionIds`, `effortAsked`, `endedCliSessionIds`, `fastModeKept`, `goesOnFor`, `hasOpenCard`, `heldSkipApprovals`, `isThinkingOwn`, `isUnanswered`, `keepsRowsInBox`, `keepsStepsInBox`, `keptAutoBlock`, `keptForIgnoredFiles`, `lastSentUserUuid`, `laterMessages`, `laterMessagesInARow`, `leftAutoOn`, `lostSends`, `madeFile`, `openedOn`, `ownPlan`, `ownPlanTold`, `personWroteAt`, `personsWordsAt`, `pluginsSaved`, `quietWarned`, `restsSince`, `reviews`, `runEnd`, `savesInTurn`, `sentDrafts`, `stoppedByPerson`, `stoppedBySomebodyAt`, `stoppedLoopsEndAt`, `thinkingSent`, `titleTypedInEngine`, `toolSearchKeptIn`, `unbegunPickId`, `wasCutByStop`, `wentOnAfterStop`, `wovenHeronStarts`.

@@ -4778,6 +4778,48 @@ try:
           "export-record + adopt --cwd (another machine) also drop the 11 machine-bound fields, keep the 33 state ones")
     shutil.rmtree(d9b)
 
+    print("Desktop 20.12914.0 (an even newer macOS build): 66 more record fields")
+    AB9c = ["signInAskedOf", "startedWithConnectorApp", "untoldToMainChat"]
+    TR9c = ["agentNotFound", "errorModel"]
+    HB9c = ["addedFolderPlaces", "disconnectedFolders", "leftRunning", "movedToHostFolder", "networkFiles",
+            "projectPlace", "runsOnMachines", "sshUnseenAsk", "sshWorksElsewhere", "userSelectedFiles", "worktreeOf"]
+    KP9c = ["artifactsSaved", "checkedInAfterStop", "cliInPlanMode", "closedByClaude", "contextAfterSummary",
+            "continuedAsText", "draftCalls", "draftEndedNotice", "draftsAside", "earlierVersionIds", "effortAsked",
+            "endedCliSessionIds", "fastModeKept", "goesOnFor", "hasOpenCard", "heldSkipApprovals", "isThinkingOwn",
+            "isUnanswered", "keepsRowsInBox", "keepsStepsInBox", "keptAutoBlock", "keptForIgnoredFiles",
+            "lastSentUserUuid", "laterMessages", "laterMessagesInARow", "leftAutoOn", "lostSends", "madeFile",
+            "openedOn", "ownPlan", "ownPlanTold", "personWroteAt", "personsWordsAt", "pluginsSaved", "quietWarned",
+            "restsSince", "reviews", "runEnd", "savesInTurn", "sentDrafts", "stoppedByPerson", "stoppedBySomebodyAt",
+            "stoppedLoopsEndAt", "thinkingSent", "titleTypedInEngine", "toolSearchKeptIn", "unbegunPickId",
+            "wasCutByStop", "wentOnAfterStop", "wovenHeronStarts"]
+    check(len(set(AB9c + TR9c + HB9c + KP9c)) == 66, "(fixture) 66 distinct build-20 fields")
+    dc = os.path.join(home, "desktop20-home"); os.makedirs(dc)
+    pc = profile(dc, "acct-c9", signed_in=B, logs=[init("09:00:00", B, OB)])
+    sc = os.path.join(pc, "claude-code-sessions")
+    vals = {k: True for k in AB9c + TR9c + HB9c + KP9c}
+    vals.update(recordKind="ccd", sessionType="ccd", stoppedBySomebodyAt=1, startedWithConnectorApp="conn_x",
+                signInAskedOf=["u-x"], runsOnMachines=[{"server": "s", "machine": "m"}])
+    rec(os.path.join(sc, A, OA), "c0c0c0c0-0000-4000-8000-000000000001", "every build-20 field", **vals)
+    rc, out = run(dc, "doctor")
+    check("0 unknown field(s)" in out, "doctor: none of the 66 build-20 fields is unknown")
+    rc, out = run(dc, "rehome", "acct-c9")
+    mf = os.path.join(sc, B, OB, "local_c0c0c0c0-0000-4000-8000-000000000001.json")
+    mr = json.load(open(mf, encoding="utf-8")) if os.path.exists(mf) else {}
+    check(rc == 0 and mr and not set(AB9c + TR9c) & set(mr),
+          "an account move drops the 3 account-bound fields (a sign-in ask, a connector-app marker, a main-chat "
+          "flag) and the 2 transient ones")
+    check(set(HB9c + KP9c) <= set(mr) and mr.get("recordKind") == "ccd",
+          "it keeps the 11 machine-bound and the 50 session-state fields")
+    out_fc = os.path.join(dc, "exportedc.json")
+    run(dc, "export-record", "acct-c9", "--only", "c0c0c0c0", "--out", out_fc)
+    profile(dc, "acct-c9b", signed_in=C, logs=[init("09:00:00", C, OC)])
+    rc, out = run(dc, "adopt", "acct-c9b", "--record", out_fc, "--cwd", "/new/host/proj")
+    ad = glob.glob(os.path.join(dc, ".claude-instances", "acct-c9b", "claude-code-sessions", C, OC, "local_*.json"))
+    ar = json.load(open(ad[0], encoding="utf-8")) if ad else {}
+    check(rc == 0 and ar and not set(AB9c + TR9c + HB9c) & set(ar) and set(KP9c) <= set(ar),
+          "export-record + adopt --cwd (another machine) also drop the 11 machine-bound fields, keep the 50 state ones")
+    shutil.rmtree(dc)
+
 finally:
     shutil.rmtree(home)
 print(f"\n{'ALL PASS' if not fails else str(len(fails)) + ' FAILED'}")

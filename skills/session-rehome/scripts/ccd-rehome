@@ -89,7 +89,7 @@ Project, docs and issues: https://github.com/kulogix/session-rehome
 import argparse, datetime, errno, glob, hashlib, json, os, platform, re, shutil, signal, sqlite3, stat, subprocess, \
     sys, tempfile, time
 
-VERSION = "0.11.4"
+VERSION = "0.11.5"
 PROJECT_URL = "https://github.com/kulogix/session-rehome"
 TESTED_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tested.json")
 
@@ -254,7 +254,10 @@ ACCOUNT_BOUND = ("remoteMcpServersConfig", "withheldConnectorHosts", "remoteCont
                  "localFormSessionId", "mainChatSessionId", "memoryGuidelinesTemplate", "orgCliExecPolicies",
                  "orgOtlpContentCapture", "outboundCCRRemoteId", "quitCutOthersTurn", "relinkedToSpace",
                  "spSectionPrompts", "spaceIdSetBy", "spacePlacedByUser", "systemPrompt", "systemPromptRendererAppends",
-                 "turnOpenFor", "userSelectedProjectUuids")
+                 "turnOpenFor", "userSelectedProjectUuids",
+                 # Desktop 20.12914.0 (classified from its code, mechanics.md §5b): a connector-app start marker, a
+                 # pending sign-in ask that names identities, and a Space main-chat notice flag.
+                 "signInAskedOf", "startedWithConnectorApp", "untoldToMainChat")
 # Fields that point at the ORIGIN MACHINE (its filesystem, displays, apps, browser tabs). Kept on a same-host move;
 # dropped when a record is adopted on another host / under another cwd (`adopt --cwd`), where they would name
 # things that do not exist. cwd/originCwd are rewritten instead.
@@ -284,7 +287,12 @@ HOST_BOUND = ("gitAnchors", "gitAnchorsFolderRealpath", "gitAnchorsLookupOnly", 
               # paths, plugin install paths, the Cowork sandbox process-user, and the spun-off-on-this-host flag.
               "firstHostRepo", "handedOffShellIds", "hostBranch", "hostHookTreeGivenAt", "hostHookTreeRemoved",
               "pluginInstallPaths", "processName", "shellsHandedOffAt", "spunOff", "userApprovedFileAccessPaths",
-              "userApprovedFileOpenPaths")
+              "userApprovedFileOpenPaths",
+              # Desktop 20.12914.0: folder/worktree placement and disconnect state, network and user-selected file
+              # paths, per-machine run bookkeeping, more ssh-host state, and an OS-keychain-encrypted left-running blob.
+              "addedFolderPlaces", "disconnectedFolders", "leftRunning", "movedToHostFolder", "networkFiles",
+              "projectPlace", "runsOnMachines", "sshUnseenAsk", "sshWorksElsewhere", "userSelectedFiles",
+              "worktreeOf")
 # Transient state Desktop recreates if still true.
 TRANSIENT = ("cliBinaryPin", "error", "errorAt", "errorRows", "priorErrorMark",
              # Desktop 5.11492.0: error-card detail and in-flight peer messages between sessions of the old folder
@@ -294,7 +302,9 @@ TRANSIENT = ("cliBinaryPin", "error", "errorAt", "errorRows", "priorErrorMark",
              # Desktop 19.39161.4: a settings-error snapshot, a hash Desktop recomputes, and short-lived turn/rewind
              # and messaging flags Desktop sets afresh.
              "errorConfigFile", "errorVersion", "globalMemoryBaselineHash", "pendingRewind", "personsMessageFailed",
-             "simulatorSetupWaits", "turnUnderWay")
+             "simulatorSetupWaits", "turnUnderWay",
+             # Desktop 20.12914.0: an agent-not-found error flag and the model captured on an error card.
+             "agentNotFound", "errorModel")
 # Models that only exist on a local/3p gateway; an Anthropic account cannot start them.
 LOCAL_MODEL_RE = re.compile(os.environ.get("CCD_REHOME_LOCAL_MODEL_RE", r"^claude-local-.*$"))
 FALLBACK_MODEL = os.environ.get("CCD_REHOME_FALLBACK_MODEL", "claude-opus-5-5")
@@ -366,7 +376,19 @@ KNOWN_KEYS = set(ACCOUNT_BOUND) | set(TRANSIENT) | set(HOST_BOUND) | {
     "memoryEnabled", "memoryOffForTask", "offersHumbleKettle", "parentSessionId", "pendingBranchSession",
     "pinnedSpawnEffort", "pluginsEnabled", "previousCliSessionIds", "promptRecordRefreshed",
     "questionAskedAt", "sessionType", "skillsEnabled", "slashCommands", "stoppedTasks",
-    "titleRenamedRemotely", "wakeableAgents"}
+    "titleRenamedRemotely", "wakeableAgents",
+    # Desktop 20.12914.0 (first seen on macOS, 2027-01-01): plain session state, kept. Turn/answer/stop/thinking
+    # bookkeeping, draft and plan state, saved artifact/plugin lists, card and review state, lineage/version ids,
+    # and assorted mode/capability flags. None carries account identity or a host path (mechanics.md §5b).
+    "artifactsSaved", "checkedInAfterStop", "cliInPlanMode", "closedByClaude", "contextAfterSummary",
+    "continuedAsText", "draftCalls", "draftEndedNotice", "draftsAside", "earlierVersionIds", "effortAsked",
+    "endedCliSessionIds", "fastModeKept", "goesOnFor", "hasOpenCard", "heldSkipApprovals", "isThinkingOwn",
+    "isUnanswered", "keepsRowsInBox", "keepsStepsInBox", "keptAutoBlock", "keptForIgnoredFiles", "lastSentUserUuid",
+    "laterMessages", "laterMessagesInARow", "leftAutoOn", "lostSends", "madeFile", "openedOn", "ownPlan",
+    "ownPlanTold", "personWroteAt", "personsWordsAt", "pluginsSaved", "quietWarned", "restsSince", "reviews",
+    "runEnd", "savesInTurn", "sentDrafts", "stoppedByPerson", "stoppedBySomebodyAt", "stoppedLoopsEndAt",
+    "thinkingSent", "titleTypedInEngine", "toolSearchKeptIn", "unbegunPickId", "wasCutByStop", "wentOnAfterStop",
+    "wovenHeronStarts"}
 
 
 def portable(rec):

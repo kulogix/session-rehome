@@ -4,6 +4,30 @@ One version for the whole project: both tools (`ccd-rehome`, `st-bundle`) and th
 says what changed, what was tested, and what was not. Dates are when the change was made; Desktop and CLI
 versions are the ones it was measured against.
 
+## 0.11.5 — 2027-01-01
+
+**A third Desktop 19/20 build (20.12914.0, macOS).** The Mac auto-updated again, to **20.12914.0**, whose record
+serializer writes **66 fields** beyond 0.11.4 (only `stoppedBySomebodyAt` was in the live records, so doctor showed
+one unknown field; the rest are latent). Verified by pulling that build's own bundle and diffing its full serializer
+superset against 0.11.4. Classified all 66 from its code in a **single pass** (per-field evidence; the weekly quota
+was near its cap, so this release **skipped the multi-agent verify step** the earlier builds had — the classes use the
+safe direction: drop identity/connector state, host-bind paths/worktrees/ssh, keep plain turn/draft/plan state):
+- **Dropped on an account move (3 + 2):** a pending sign-in ask that names identities (`signInAskedOf`), the
+  connector app a session was started with (`startedWithConnectorApp`), a Space main-chat notice flag
+  (`untoldToMainChat`); plus two error flags Desktop recomputes (`agentNotFound`, `errorModel`).
+- **Machine-bound (11; dropped only by `adopt --cwd`):** folder/worktree placement and disconnect state, network and
+  user-selected file paths, per-machine run bookkeeping, more ssh-host state, and an OS-keychain-encrypted
+  left-running blob.
+- **Kept as session state (50):** turn/answer/stop/thinking bookkeeping, draft and plan state, saved artifact/plugin
+  lists, card and review state, lineage/version ids, assorted mode/capability flags. `recordKind`/`sessionType`
+  (`"ccd"`) kept.
+
+Per-field list: `references/desktop19-fields.md` (build 20.12914.0 section). No new per-account file this build.
+
+**Tested:** `tests/run_all.py`: session-rehome 612 checks (5 new in "Desktop 20.12914.0 (an even newer macOS build):
+66 more record fields"; **not adversarially verified this release**, see above). session-transporter 40, repository
+tests. tested.json records that Mac (Desktop 20.12914.0).
+
 ## Unreleased
 
 **Documentation only.** The README now says that Codex in the ChatGPT desktop app needs no rehoming after an account

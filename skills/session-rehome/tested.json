@@ -322,6 +322,25 @@
         "dry-run"
       ],
       "notes": "a newer Desktop 19 build than 19.9903.1 (70 more record fields + mod-commands.json, all classified); doctor 0 unknown across 51 live records, read-only on the real Desktop"
+    },
+    {
+      "tool": "0.11.5",
+      "desktop": "20.12914.0",
+      "os_family": "macOS",
+      "os": "macOS 26.6.2",
+      "arch": "arm64",
+      "python": "3.9.6",
+      "date": "2027-01-01",
+      "profiles": 1,
+      "drift": {
+        "unknown_record_fields": 0,
+        "unknown_entries": 0
+      },
+      "verified": [
+        "doctor",
+        "dry-run"
+      ],
+      "notes": "a third Desktop 19/20 build (66 more record fields than 0.11.4, all classified single-pass, not adversarially verified); doctor 0 unknown across 53 live records, read-only on the real Desktop"
     }
   ]
 }
